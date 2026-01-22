@@ -1,0 +1,1 @@
+The customer-facing frontend app related code sits in this directory.
