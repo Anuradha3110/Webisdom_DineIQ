@@ -3,10 +3,11 @@
 # ---------------------------------------------------------
 # Library and Packages Import
 # ---------------------------------------------------------
-import os, re
+import os
+# import re
 from fastapi import APIRouter
 from pydantic import BaseModel
-from datetime import datetime, timezone
+# from datetime import datetime, timezone
 
 # -------------------------------------------------------------------
 # 🔧 SETUP KEYS and URLs
@@ -240,6 +241,7 @@ def generate_next_chat_id():
     max_num = 0
 
     for r in rows:
+        import re
         chat_id = r.get("Chat_ID", "")
         match = re.search(r"Chat_(\d+)", chat_id)
         if match:
@@ -287,6 +289,7 @@ async def save_chat(session: ChatSession):
         # 3️⃣ Ensure timestamp
         chat_datetime = session.date
         if not chat_datetime:
+            from datetime import datetime, timezone
             chat_datetime = datetime.now(timezone.utc).isoformat()
 
         # 4️⃣ Prepare row

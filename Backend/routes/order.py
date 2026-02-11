@@ -1,9 +1,11 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter
+# from fastapi import HTTPException
 from pydantic import BaseModel
-from typing import List, Dict, Optional
+from typing import List, Optional
+# from typing import Dict
 import os
-import uuid
-import datetime
+# import uuid
+# import datetime
 
 # Services & Agents
 from services.sheets import SheetsClient
@@ -43,6 +45,7 @@ def _get_next_sequential_id(sheet_name: str, id_column: str, prefix: str, paddin
     except Exception as e:
         print(f"ID Generation Error for {sheet_name}: {e}")
         # Fallback to random-ish if lookup fails to avoid crash, but try to stay sequential
+        import uuid
         return f"{prefix}_{uuid.uuid4().hex[:padding]}"
 
 # ---------------------------------------------------------
@@ -114,6 +117,7 @@ async def place_order(req: OrderRequest):
     """
     # 0. Generate Sequential Order ID
     order_id = _get_next_sequential_id(ORDERS_SHEET, "Order_ID", "Ord")
+    import datetime
     timestamp = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
     
     try:
@@ -121,28 +125,28 @@ async def place_order(req: OrderRequest):
         auth_rows = sheets_client.read_sheet_rows("Customer_Auth")
         target_email = req.customer_email.strip().lower()
         
-        with open("debug_order.log", "a") as f:
-            f.write(f"\n--- ORDER LOG {timestamp} ---\n")
-            f.write(f"DEBUG: Received customer_email: '{req.customer_email}'\n")
-            f.write(f"DEBUG: Normalized target_email: '{target_email}'\n")
+        # with open("debug_order.log", "a") as f:
+            # f.write(f"\n--- ORDER LOG {timestamp} ---\n")
+            # f.write(f"DEBUG: Received customer_email: '{req.customer_email}'\n")
+            # f.write(f"DEBUG: Normalized target_email: '{target_email}'\n")
             
-            user_row = None
-            for r in auth_rows:
-                row_email = str(r.get("Customer_Email", "")).strip().lower()
-                if row_email == target_email:
-                    user_row = r
-                    break
+        user_row = None
+        for r in auth_rows:
+            row_email = str(r.get("Customer_Email", "")).strip().lower()
+            if row_email == target_email:
+                user_row = r
+                break
+        
+            # if not user_row:
+            #     f.write(f"DEBUG: NO MATCH FOUND for '{target_email}'\n")
+            #     f.write(f"DEBUG: Available emails (first 10): {[str(r.get('Customer_Email')).strip().lower() for r in auth_rows[:10]]}\n")
+            # else:
+            #     f.write(f"DEBUG: MATCH FOUND: {user_row.get('Customer_ID')} - {user_row.get('Customer_Name')}\n")
             
-            if not user_row:
-                f.write(f"DEBUG: NO MATCH FOUND for '{target_email}'\n")
-                f.write(f"DEBUG: Available emails (first 10): {[str(r.get('Customer_Email')).strip().lower() for r in auth_rows[:10]]}\n")
-            else:
-                f.write(f"DEBUG: MATCH FOUND: {user_row.get('Customer_ID')} - {user_row.get('Customer_Name')}\n")
-            
-            customer_id = user_row.get("Customer_ID", "Unknown") if user_row else "Unknown"
-            customer_name = user_row.get("Customer_Name", "Unknown") if user_row else "Unknown"
-            f.write(f"DEBUG: Final IDs saved -> ID: {customer_id}, Name: {customer_name}\n")
-            f.write(f"--- END LOG ---\n")
+        customer_id = user_row.get("Customer_ID", "Unknown") if user_row else "Unknown"
+        customer_name = user_row.get("Customer_Name", "Unknown") if user_row else "Unknown"
+            # f.write(f"DEBUG: Final IDs saved -> ID: {customer_id}, Name: {customer_name}\n")
+            # f.write(f"--- END LOG ---\n")
 
         # 1. Save to Orders Sheet
         order_row = [
@@ -203,6 +207,7 @@ async def place_order(req: OrderRequest):
         print(f"Order Placement Error: {e}")
         import traceback
         traceback.print_exc()
+        from fastapi import HTTPException
         raise HTTPException(status_code=500, detail="Failed to place order")
 
 @order_router.get("/order-history/{email}")

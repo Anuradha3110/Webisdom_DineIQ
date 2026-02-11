@@ -4,8 +4,10 @@
 # Library and Packages Import
 # ---------------------------------------------------------
 from fastapi import APIRouter, HTTPException
-import random, hashlib, time
-import os, re
+# import random, hashlib
+import time
+import os
+# import re
 
 # -------------------------------------------------------------------
 # 🔧 SETUP KEYS and URLs
@@ -120,10 +122,12 @@ def verify_otp(payload: dict):
 # ------------------------------------------------------------------
 def generate_otp():
     print(">>> Generating OTP")
+    import random
     return str(random.randint(100000, 999999))
 
 def sha256(value: str) -> str:
     print(">>> Generating OTP hash")
+    import hashlib
     return hashlib.sha256(value.encode()).hexdigest()
 
 def find_row_by_email(rows: list[dict], email: str):
@@ -184,6 +188,7 @@ def update_last_login_by_phone(phone: str):
     )
 
 def generate_next_customer_id(rows: list[dict]) -> str:
+    import re
     max_num = 0
     pattern = re.compile(r"Cust_(\d+)")
 

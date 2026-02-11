@@ -4,13 +4,13 @@
 # Library and Packages Import
 # ---------------------------------------------------------
 import os
-import base64
-from email.mime.text import MIMEText
+# import base64
+# from email.mime.text import MIMEText
 
-from googleapiclient.discovery import build
-from google.oauth2.credentials import Credentials
-from google_auth_oauthlib.flow import InstalledAppFlow
-from google.auth.transport.requests import Request
+# from googleapiclient.discovery import build
+# from google.oauth2.credentials import Credentials
+# from google_auth_oauthlib.flow import InstalledAppFlow
+# from google.auth.transport.requests import Request
 
 # ---------------------------------------------------------
 # Load environment variables from .env file
@@ -81,6 +81,7 @@ class GmailClient:
         creds = None
 
         if os.path.exists(self.token_path):
+            from google.oauth2.credentials import Credentials
             creds = Credentials.from_authorized_user_file(
                 self.token_path, self.SCOPES
             )
@@ -89,12 +90,14 @@ class GmailClient:
             if creds and creds.expired and creds.refresh_token:
                 try:
                     print("🔄 Refreshing Gmail access token...")
+                    from google.auth.transport.requests import Request
                     creds.refresh(Request())
                 except Exception as e:
                     print(f"⚠️ Refresh token invalid: {e}. Re-authenticating...")
                     creds = None
 
             if not creds:
+                from google_auth_oauthlib.flow import InstalledAppFlow
                 print("🔑 Running local server for Gmail OAuth...")
                 flow = InstalledAppFlow.from_client_secrets_file(
                     self.client_secret_file,
@@ -105,6 +108,7 @@ class GmailClient:
             with open(self.token_path, "w") as token:
                 token.write(creds.to_json())
 
+        from googleapiclient.discovery import build
         service = build("gmail", "v1", credentials=creds)
         return service.users()
     
@@ -120,10 +124,12 @@ class GmailClient:
         """
         Send a plain-text email using Gmail API.
         """
+        from email.mime.text import MIMEText
         message = MIMEText(body)
         message["to"] = to_email
         message["subject"] = subject
 
+        import base64
         raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
 
         self._service.messages().send(
