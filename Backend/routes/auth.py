@@ -45,10 +45,10 @@ def signup(payload: dict):
             raise HTTPException(status_code=400, detail="Invalid signup data")
 
         otp = generate_otp()
-        save_otp_for_email(email, otp, name=name, mobile=mobile)
+        # save_otp_for_email(email, otp, name=name, mobile=mobile)
         
-        gmail_client = GmailClient()
-        gmail_client.send_otp_email(email, otp)
+        # gmail_client = GmailClient()
+        # gmail_client.send_otp_email(email, otp)
 
         return {"status": "otp_sent"}
     except Exception as e:
