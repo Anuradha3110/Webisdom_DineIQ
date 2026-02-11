@@ -34,22 +34,26 @@ CUSTOMER_AUTH_SHEET = "Customer_Auth"       # Read-Write from Customer Frontend 
 # -----------------------------
 @auth_router.post("/signup")
 def signup(payload: dict):
-    print(">>> /auth/signup HIT", payload)
+    try:
+        print(">>> /auth/signup HIT", payload)
 
-    name = payload.get("name")
-    email = payload.get("email")
-    mobile = payload.get("mobile")
+        name = payload.get("name")
+        email = payload.get("email")
+        mobile = payload.get("mobile")
 
-    if not email or not name:
-        raise HTTPException(status_code=400, detail="Invalid signup data")
+        if not email or not name:
+            raise HTTPException(status_code=400, detail="Invalid signup data")
 
-    otp = generate_otp()
-    save_otp_for_email(email, otp, name=name, mobile=mobile)
-    
-    gmail_client = GmailClient()
-    gmail_client.send_otp_email(email, otp)
+        otp = generate_otp()
+        save_otp_for_email(email, otp, name=name, mobile=mobile)
+        
+        gmail_client = GmailClient()
+        gmail_client.send_otp_email(email, otp)
 
-    return {"status": "otp_sent"}
+        return {"status": "otp_sent"}
+    except Exception as e:
+        print("🔥 SIGNUP ERROR:", str(e))
+        raise HTTPException(status_code=500, detail=str(e))
 
 # -----------------------------
 # LOGIN (email OR phone)
