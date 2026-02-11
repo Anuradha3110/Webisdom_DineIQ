@@ -3,7 +3,7 @@
 # ---------------------------------------------------------
 # Library and Packages Import
 # ---------------------------------------------------------
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, BackgroundTasks
 # import random, hashlib
 import time
 import os
@@ -32,44 +32,38 @@ CUSTOMER_AUTH_SHEET = "Customer_Auth"       # Read-Write from Customer Frontend 
 # SIGNUP (email OTP)
 # - Name, Email, Phone saved
 # -----------------------------
-from fastapi import BackgroundTasks
 @auth_router.post("/signup")
 def signup(payload: dict, background_tasks: BackgroundTasks):
-    try:
-        print(">>> /auth/signup HIT", payload)
+    print(">>> /auth/signup HIT", payload)
 
-        name = payload.get("name")
-        email = payload.get("email")
-        mobile = payload.get("mobile")
+    name = payload.get("name")
+    email = payload.get("email")
+    mobile = payload.get("mobile")
 
-        if not email or not name:
-            raise HTTPException(status_code=400, detail="Invalid signup data")
+    if not email or not name:
+        raise HTTPException(status_code=400, detail="Invalid signup data")
 
-        otp = generate_otp()
-        save_otp_for_email(email, otp, name=name, mobile=mobile)
-        
-        # gmail_client = GmailClient()
-        # gmail_client.send_otp_email(email, otp)
+    otp = generate_otp()
+    
+    # All heavy work moved to background
+    background_tasks.add_task(
+        background_signup_process,
+        name,
+        email,
+        mobile,
+        otp,
+    )
 
-        # Send email in background
-        gmail_client = GmailClient()
-        background_tasks.add_task(
-            gmail_client.send_otp_email,
-            email,
-            otp
-        )
-
-        return {"status": "otp_sent"}
-    except Exception as e:
-        print("🔥 SIGNUP ERROR:", str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+    return {"status": "otp_sent"}
 
 # -----------------------------
 # LOGIN (email OR phone)
 # - OTP sent only for Email
 # -----------------------------
 @auth_router.post("/check-user")
-def check_user(payload: dict):
+def check_user(payload: dict, background_tasks: BackgroundTasks):
+    print(">>> /auth/check-user HIT", payload)
+    
     method = payload.get("method")
     value = payload.get("value")
 
@@ -79,9 +73,12 @@ def check_user(payload: dict):
             return {"status": "not_found"}
 
         otp = generate_otp()
-        save_otp_for_email(value, otp)
-        gmail_client = GmailClient()
-        gmail_client.send_otp_email(value, otp)
+
+        background_tasks.add_task(
+            background_email_login_process,
+            value,
+            otp,
+        )
 
         return {
             "status": "exists",
@@ -96,7 +93,10 @@ def check_user(payload: dict):
             return {"status": "not_found"}
 
         # Update last login information
-        update_last_login_by_phone(value)
+        background_tasks.add_task(
+            background_update_last_login_by_phone,
+            value,
+        )
 
         return {
             "status": "exists",
@@ -112,20 +112,56 @@ def check_user(payload: dict):
 # VERIFY OTP (email only)
 # -----------------------------
 @auth_router.post("/verify-otp")
-def verify_otp(payload: dict):
+def verify_otp(payload: dict, background_tasks: BackgroundTasks):
+    print(">>> /auth/verify-user HIT", payload)
+
     email = payload.get("email")
     otp = payload.get("otp")
 
-    result = verify_otp_for_email(email, otp)
+    result = verify_otp_read_only(email, otp)
     if not result["ok"]:
         return {"status": "error", "message": result["message"]}
 
+    background_tasks.add_task(
+        background_update_last_login_by_email,
+        email,
+    )
+    
     return {
         "status": "ok",
         "name": result["name"],
         "mobile": result["mobile"],
         "email": email,
     }
+
+# =========================================================
+# ================= BACKGROUND TASKS ======================
+# =========================================================
+def background_signup_process(name, email, mobile, otp):
+    try:
+        save_otp_to_sheet(email, otp, name=name, mobile=mobile)
+        GmailClient().send_otp_email(email, otp)
+    except Exception as e:
+        print("🔥 Background signup error:", str(e))
+
+def background_email_login_process(email, otp):
+    try:
+        save_otp_to_sheet(email, otp)
+        GmailClient().send_otp_email(email, otp)
+    except Exception as e:
+        print("🔥 Background email login error:", str(e))
+
+def background_update_last_login_by_phone(phone):
+    try:
+        update_last_login_by_phone(phone)
+    except Exception as e:
+        print("🔥 Background phone login update error:", str(e))
+
+def background_update_last_login_by_email(email):
+    try:
+        update_last_login_by_email(email)
+    except Exception as e:
+        print("🔥 Background email login update error:", str(e))
 
 # ------------------------------------------------------------------
 # Auth Helper functions
@@ -156,6 +192,23 @@ def find_row_by_phone(rows: list[dict], phone: str):
         None
     )
 
+def generate_next_customer_id(rows: list[dict]) -> str:
+    import re
+    max_num = 0
+    pattern = re.compile(r"Cust_(\d+)")
+
+    for r in rows:
+        cid = r.get("Customer_ID", "")
+        match = pattern.fullmatch(str(cid))
+        if match:
+            num = int(match.group(1))
+            max_num = max(max_num, num)
+
+    return f"Cust_{max_num + 1:04d}"
+
+# =========================================================
+# ===================== READ OPERATIONS ===================
+# =========================================================
 def find_user_by_email(email: str):
     print(">>> Finding user by email:", email)
 
@@ -186,35 +239,37 @@ def find_user_by_phone(phone: str):
         "mobile": row.get("Customer_Phone"),
     }
 
-def update_last_login_by_phone(phone: str):
-    rows = sheets_client.read_sheet(CUSTOMER_AUTH_SHEET)
+def verify_otp_read_only(email, otp):
+    print(">>> Verifying OTP for:", email)
 
-    row = rows[rows["Customer_Phone"].astype(str) == str(phone)]
-    if row.empty:
-        return
+    rows = sheets_client.read_sheet_rows(CUSTOMER_AUTH_SHEET)
 
-    row_num = row.index[0] + 2
-    sheets_client.update_cell(
-        CUSTOMER_AUTH_SHEET,
-        f"I{row_num}",  # Last_Login_DateTime
-        time.strftime("%d/%m/%Y %H:%M:%S"),
-    )
+    row = find_row_by_email(rows, email)
+    if not row:
+        return {"ok": False, "message": "Email not found"}
 
-def generate_next_customer_id(rows: list[dict]) -> str:
-    import re
-    max_num = 0
-    pattern = re.compile(r"Cust_(\d+)")
+    if not row.get("OTP_Hash"):
+        return {"ok": False, "message": "OTP not generated"}
 
-    for r in rows:
-        cid = r.get("Customer_ID", "")
-        match = pattern.fullmatch(str(cid))
-        if match:
-            num = int(match.group(1))
-            max_num = max(max_num, num)
+    entered_hash = sha256(otp)
+    now = int(time.time())
 
-    return f"Cust_{max_num + 1:04d}"
+    if now > int(row.get("OTP_Expires_At", 0)):
+        return {"ok": False, "message": "OTP expired"}
 
-def save_otp_for_email(email, otp, name=None, mobile=None):
+    if row.get("OTP_Hash") != entered_hash:
+        return {"ok": False, "message": "Invalid OTP"}
+
+    return {
+        "ok": True,
+        "name": row.get("Customer_Name"),
+        "mobile": row.get("Customer_Phone"),
+    }
+
+# =========================================================
+# ===================== WRITE OPERATIONS ==================
+# =========================================================
+def save_otp_to_sheet(email, otp, name=None, mobile=None):
     print(">>> Saving OTP for:", email)
 
     rows = sheets_client.read_sheet_rows(CUSTOMER_AUTH_SHEET)
@@ -256,40 +311,31 @@ def save_otp_for_email(email, otp, name=None, mobile=None):
         ]
     )
 
-def verify_otp_for_email(email, otp):
-    print(">>> Verifying OTP for:", email)
+def update_last_login_by_phone(phone: str):
+    rows = sheets_client.read_sheet(CUSTOMER_AUTH_SHEET)
 
-    rows = sheets_client.read_sheet_rows(CUSTOMER_AUTH_SHEET)
+    row = rows[rows["Customer_Phone"].astype(str) == str(phone)]
+    if row.empty:
+        return
 
-    entered_hash = sha256(otp)
-    now = int(time.time())
-
-    row = find_row_by_email(rows, email)
-    if not row:
-        return {"ok": False, "message": "Email not found"}
-
-    if not row.get("OTP_Hash"):
-        return {"ok": False, "message": "OTP not generated"}
-
-    if now > int(row.get("OTP_Expires_At", 0)):
-        return {"ok": False, "message": "OTP expired"}
-
-    if row.get("OTP_Hash") != entered_hash:
-        return {"ok": False, "message": "Invalid OTP"}
-
-    # Update last login time
-    row_num = rows.index(row) + 2
+    row_num = row.index[0] + 2
     sheets_client.update_cell(
         CUSTOMER_AUTH_SHEET,
         f"I{row_num}",  # Last_Login_DateTime
         time.strftime("%d/%m/%Y %H:%M:%S"),
     )
 
-    return {
-        "ok": True,
-        "name": row.get("Customer_Name"),
-        "mobile": row.get("Customer_Phone"),
-    }
+def update_last_login_by_email(email: str):
+    rows = sheets_client.read_sheet_rows(CUSTOMER_AUTH_SHEET)
+    row = find_row_by_email(rows, email)
 
+    if not row:
+        return
 
+    row_num = rows.index(row) + 2
 
+    sheets_client.update_cell(
+        CUSTOMER_AUTH_SHEET,
+        f"I{row_num}",
+        time.strftime("%d/%m/%Y %H:%M:%S"),
+    )
