@@ -32,8 +32,9 @@ CUSTOMER_AUTH_SHEET = "Customer_Auth"       # Read-Write from Customer Frontend 
 # SIGNUP (email OTP)
 # - Name, Email, Phone saved
 # -----------------------------
+from fastapi import BackgroundTasks
 @auth_router.post("/signup")
-def signup(payload: dict):
+def signup(payload: dict, background_tasks: BackgroundTasks):
     try:
         print(">>> /auth/signup HIT", payload)
 
@@ -45,10 +46,18 @@ def signup(payload: dict):
             raise HTTPException(status_code=400, detail="Invalid signup data")
 
         otp = generate_otp()
-        # save_otp_for_email(email, otp, name=name, mobile=mobile)
+        save_otp_for_email(email, otp, name=name, mobile=mobile)
         
         # gmail_client = GmailClient()
         # gmail_client.send_otp_email(email, otp)
+
+        # Send email in background
+        gmail_client = GmailClient()
+        background_tasks.add_task(
+            gmail_client.send_otp_email,
+            email,
+            otp
+        )
 
         return {"status": "otp_sent"}
     except Exception as e:
