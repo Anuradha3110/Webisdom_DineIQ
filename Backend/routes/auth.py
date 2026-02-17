@@ -76,9 +76,10 @@ def check_user(payload: dict):
 
         return {
             "status": "exists",
+            "id": user.get("id"),
             "name": user["name"],
             "email": user["email"],
-            # "message": "OTP sent to email"     # add real customer email address
+            "mobile": user.get("mobile"),
         }
 
     if method == "phone":
@@ -91,6 +92,7 @@ def check_user(payload: dict):
 
         return {
             "status": "exists",
+            "id": user.get("id"),
             "name": user["name"],
             "mobile": user["mobile"],
             "email": user["email"],
@@ -113,6 +115,7 @@ def verify_otp(payload: dict):
 
     return {
         "status": "ok",
+        "id": result.get("id"),
         "name": result["name"],
         "mobile": result["mobile"],
         "email": email,
@@ -157,6 +160,7 @@ def find_user_by_email(email: str):
         return None
 
     return {
+        "id": row.get("Customer_ID"),
         "name": row.get("Customer_Name"),
         "email": row.get("Customer_Email"),
         "mobile": row.get("Customer_Phone"),
@@ -172,6 +176,7 @@ def find_user_by_phone(phone: str):
         return None
 
     return {
+        "id": row.get("Customer_ID"),
         "name": row.get("Customer_Name"),
         "email": row.get("Customer_Email"),
         "mobile": row.get("Customer_Phone"),
@@ -278,6 +283,7 @@ def verify_otp_for_email(email, otp):
 
     return {
         "ok": True,
+        "id": row.get("Customer_ID"),
         "name": row.get("Customer_Name"),
         "mobile": row.get("Customer_Phone"),
     }

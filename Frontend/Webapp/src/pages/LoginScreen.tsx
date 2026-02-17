@@ -62,7 +62,8 @@ export default function LoginScreen() {
             1,           // guestCount (default)
             data.name,   // guestName (from backend)
             data.mobile, // phoneNumber (from backend)
-            data.email   // email (from backend)
+            data.email,   // email (from backend)
+            data.id      // customer id (from backend)
           );
           navigate("/home");
         }
@@ -95,7 +96,8 @@ export default function LoginScreen() {
           1,           // guestCount (default)
           data.name,   // guestName (from backend)
           data.mobile, // phoneNumber (from backend)
-          data.email   // email (from backend)
+          data.email,   // email (from backend)
+          data.id      // customer id (from backend)
         );
         navigate("/home");
 
@@ -140,7 +142,8 @@ export default function LoginScreen() {
             1,           // guestCount (default)
             name,        // guestName
             mobile,      // phoneNumber
-            email        // email
+            email,       // email
+            data.id      // customer id
           );
           // Email ko state mein pass karein taki Preference page use save kar sake
           navigate("/preferences", { state: { email, name, mobile } });
