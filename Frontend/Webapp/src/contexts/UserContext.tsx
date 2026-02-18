@@ -111,6 +111,29 @@ export function UserProvider({ children }: { children: ReactNode }) {
     }
   }, [profile]);
 
+  // Handle Dynamic Table Number from URL QR Code
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tableParam = params.get("table");
+
+    if (tableParam) {
+      const tableInt = parseInt(tableParam, 10);
+      // Validate: Must be a number between 1 and 10
+      if (!isNaN(tableInt) && tableInt >= 1 && tableInt <= 10) {
+        const tableStr = tableInt.toString();
+        console.log("📍 Valid Table Detected:", tableStr);
+        setTableNumber(tableStr);
+        localStorage.setItem("dineiq_table_number", tableStr);
+      } else {
+        console.warn("⚠️ Invalid Table Number in URL:", tableParam);
+      }
+    } else {
+      // Restore from storage if URL doesn't have it
+      const savedTable = localStorage.getItem("dineiq_table_number");
+      if (savedTable) setTableNumber(savedTable);
+    }
+  }, []);
+
   const [fullMenu, setFullMenuState] = useState<MenuItem[]>(() => {
     const saved = localStorage.getItem("dineiq_full_menu");
     return saved ? JSON.parse(saved) : [];
