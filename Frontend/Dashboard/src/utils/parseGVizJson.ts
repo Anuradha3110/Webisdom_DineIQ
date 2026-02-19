@@ -1,5 +1,16 @@
 import { parse, isValid } from "date-fns";
 
+/**
+ * Safely parse a price value that may contain thousands-separator commas.
+ * e.g. "1,200" → 1200,  1200 → 1200,  "" → 0,  undefined → 0
+ */
+export const parsePrice = (val: any): number => {
+  if (val === undefined || val === null || val === "") return 0;
+  const cleaned = String(val).replace(/,/g, "");
+  const num = Number(cleaned);
+  return isNaN(num) ? 0 : num;
+};
+
 export const parseGVizJson = (json: any, sheetName: string) => {
   let cols: string[] = [];
   let rows = json.table.rows;
