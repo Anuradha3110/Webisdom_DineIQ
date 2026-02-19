@@ -10,7 +10,8 @@ import CartBar from "@/components/CartBar";
 import AIButton from "@/components/AIButton";
 import { saveLog } from "@/utils/logger";
 import { api } from "@/api";
-import { MenuItem } from "@/lib/data";
+import { MenuItem, Category } from "@/lib/data";
+import { extractDynamicCategories } from "@/lib/categoryUtils";
 import { Ticket, Percent, Gift } from "lucide-react";
 
 export default function HomeScreen() {
@@ -21,6 +22,7 @@ export default function HomeScreen() {
   const [combos, setCombos] = useState<MenuItem[]>([]);
   const [chefSpecials, setChefSpecials] = useState<MenuItem[]>([]);
   const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [dynamicCategories, setDynamicCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // Coupon codes data
@@ -112,6 +114,10 @@ export default function HomeScreen() {
             setFullMenu(allItems);
             setMenuItems(allItems);
 
+            // Extract dynamic categories from menu sections
+            const extractedCategories = extractDynamicCategories(sections);
+            setDynamicCategories(extractedCategories);
+
             // Generate smart combos if none exist
             if (combosTemp.length === 0) {
               combosTemp = generateSmartCombos(allItems);
@@ -136,21 +142,26 @@ export default function HomeScreen() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const handleCategorySelect = (category: string) => {
-    if (selectedCategory === category) {
-      setSelectedCategory(null); // Toggle off
-    } else {
-      setSelectedCategory(category);
-      setSearchQuery(""); // Clear search when category selected
-      // No scrolling needed
+    // Find first item matching the selected category
+    const firstItemOfCategory = menuItems.find(item =>
+      item.category.toLowerCase() === category.toLowerCase()
+    );
+
+    if (firstItemOfCategory) {
+      // Scroll to first item of that category
+      const elementId = `menu-item-${firstItemOfCategory.id}`;
+      setTimeout(() => {
+        const element = document.getElementById(elementId);
+        if (element) {
+          element.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }, 0);
     }
   };
 
   const handleSearch = useCallback((query: string) => {
     console.log("🔍 Search Query:", query); // Debug
     setSearchQuery(query);
-    if (query) {
-      setSelectedCategory(null); // Clear category when searching
-    }
   }, []);
 
   // Filter items for "All Dishes" section
@@ -159,12 +170,7 @@ export default function HomeScreen() {
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.category.toLowerCase().includes(searchQuery.toLowerCase())
     )
-    : selectedCategory
-      ? menuItems.filter((item) =>
-        item.category.toLowerCase().includes(selectedCategory.toLowerCase()) ||
-        item.name.toLowerCase().includes(selectedCategory.toLowerCase())
-      )
-      : menuItems;
+    : menuItems;
 
 
   // Generate smart combos from menu items
@@ -236,9 +242,8 @@ export default function HomeScreen() {
 
 
   const handleBannerClick = (offer: any) => {
-    // Clear filter first to ensure sections are visible
-    setSelectedCategory(null);
-    setSearchQuery(""); // Clear search
+    // Clear search if any
+    setSearchQuery("");
 
     // Allow a brief render cycle for sections to reappear
     setTimeout(() => {
@@ -268,8 +273,8 @@ export default function HomeScreen() {
 
       <main className="animate-fade-in flex flex-col gap-6 pt-0"> {/* Removed top padding for Hero edge-to-edge */}
 
-        {/* Only show Hero & Banners if NOT searching/filtering */}
-        {!searchQuery && !selectedCategory && (
+        {/* Only show Hero & Banners if NOT searching */}
+        {!searchQuery && (
           <>
             {/* 1. Hero Banner */}
             <HeroBanner onOrderNow={() => {
@@ -299,22 +304,13 @@ export default function HomeScreen() {
               <div className="bg-transparent py-2">
 
                 <CategoryScroll
+                  categories={dynamicCategories}
                   onSelect={handleCategorySelect}
                   selectedCategory={selectedCategory || undefined}
                 />
               </div>
             )}
           </>
-        )}
-
-        {/* Show Categories Row even if filtering by category (but not search) */}
-        {!searchQuery && selectedCategory && !isLoading && (
-          <div className="bg-white py-4 shadow-sm mb-2">
-            <CategoryScroll
-              onSelect={handleCategorySelect}
-              selectedCategory={selectedCategory || undefined}
-            />
-          </div>
         )}
 
         {/* Loading State */}
@@ -328,7 +324,7 @@ export default function HomeScreen() {
 
 
         {/* Chef's Recommendations */}
-        {!isLoading && chefSpecials.length > 0 && !selectedCategory && !searchQuery && (
+        {!isLoading && chefSpecials.length > 0 && !searchQuery && (
           <div id="chef-recs" className="px-3 scroll-mt-24">
             <MenuSection
               title="⭐ Chef's Recommendations"
@@ -339,25 +335,17 @@ export default function HomeScreen() {
           </div>
         )}
 
-        {/* All Dishes (or Filtered Results) */}
+        {/* All Dishes */}
         {!isLoading && displayedItems.length > 0 && (
           <div id="all-dishes" className="px-3 scroll-mt-24">
             <div className="flex justify-between items-end mb-2 px-1">
               <MenuSection
-                title={searchQuery ? `Search Results for "${searchQuery}"` : selectedCategory ? `${selectedCategory} Menu` : "🍽️ All Dishes"}
-                subtitle={searchQuery ? `${displayedItems.length} items found` : selectedCategory ? `Showing best ${selectedCategory} for you` : "Explore our complete menu"}
+                title={searchQuery ? `Search Results for "${searchQuery}"` : "🍽️ All Dishes"}
+                subtitle={searchQuery ? `${displayedItems.length} items found` : "Explore our complete menu"}
                 items={displayedItems}
                 type="standard"
               />
             </div>
-            {(selectedCategory || searchQuery) && (
-              <button
-                onClick={() => { setSelectedCategory(null); setSearchQuery(""); }}
-                className="mx-4 mt-4 w-full text-center text-orange-600 text-sm font-bold p-2 bg-orange-50 rounded-lg"
-              >
-                View Full Menu
-              </button>
-            )}
           </div>
         )}
 
@@ -366,7 +354,7 @@ export default function HomeScreen() {
           <div className="p-12 text-center">
             <div className="text-6xl mb-4">🍽️</div>
             <p className="text-xl font-semibold text-gray-700">No items found</p>
-            <button onClick={() => { setSelectedCategory(null); setSearchQuery(""); }} className="text-orange-600 font-bold mt-2">Clear Filter</button>
+            <button onClick={() => { setSearchQuery(""); }} className="text-orange-600 font-bold mt-2">Clear Search</button>
           </div>
         )}
       </main>

@@ -12,7 +12,7 @@ export default function DishCard({ item, compact = false }: DishCardProps) {
   const quantity = getItemQuantity(item.id);
 
   return (
-    <div className={`flex gap-4 bg-white rounded-[20px] shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-white relative overflow-visible ${compact ? "p-3" : "p-4"}`}>
+    <div id={`menu-item-${item.id}`} className={`flex gap-4 bg-white rounded-[20px] shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-white relative overflow-visible ${compact ? "p-3" : "p-4"}`}>
 
       {/* Left: Info Content */}
       <div className="flex-1 min-w-0 flex flex-col justify-between">
