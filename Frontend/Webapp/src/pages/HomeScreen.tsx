@@ -80,7 +80,7 @@ export default function HomeScreen() {
               return {
                 id: String(item.Item_ID || item.id || ''),
                 name: item.Item_Name || item.name || 'Unknown Item',
-                description: item.Item_Description || item.description || item.Item_Category || '',
+                description: item.Item_Description || item.description || '',
                 price: parseFloat(String(item.Current_Price || item.price || 0).replace(/,/g, "")),
                 image: item.Image_URL || item.image || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c",
                 isVeg: Boolean(item.Is_Veg || item.isVeg),
