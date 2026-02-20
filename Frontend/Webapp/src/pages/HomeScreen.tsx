@@ -144,6 +144,16 @@ export default function HomeScreen() {
 
   const handleCategorySelect = (category: string) => {
     setSelectedCategory(category);
+
+    // Special Case: Chef Special -> Jump to standalone section
+    if (category === "Chef Special") {
+      const element = document.getElementById("chef-recs");
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+      return;
+    }
+
     // Find category object to get ID
     const catObj = dynamicCategories.find(c => c.name === category);
     if (catObj) {
@@ -251,16 +261,16 @@ export default function HomeScreen() {
         const element = document.getElementById("smart-combos");
         if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
       } else if (title.includes("chef") || subtitle.includes("chef") || title.includes("special")) {
-        // Logic to find Chef Special dynamic section
-        const chefCat = dynamicCategories.find(c => c.name === "Chef Special");
-        if (chefCat) {
-          const element = document.getElementById(`category-${chefCat.id}`);
-          if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
+        // Jump to Chef's Recommendations Section
+        const element = document.getElementById("chef-recs");
+        if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
       } else {
-        // Default fallback to first category
+        // Default (Check Menu) -> Jump to First Category (skipping Chef/Bestsellers if needed)
+        // We want the Start of the Menu list
         if (dynamicCategories.length > 0) {
-          const element = document.getElementById(`category-${dynamicCategories[0].id}`);
+          // Find first non-special category if possible, or just the first available one
+          const firstCat = dynamicCategories.find(c => c.name !== "Chef Special" && c.name !== "Bestseller") || dynamicCategories[0];
+          const element = document.getElementById(`category-${firstCat.id}`);
           if (element) element.scrollIntoView({ behavior: "smooth", block: "start" });
         }
       }
@@ -281,8 +291,12 @@ export default function HomeScreen() {
             {/* 1. Hero Banner */}
             <HeroBanner onOrderNow={() => {
               if (dynamicCategories.length > 0) {
-                const element = document.getElementById(`category-${dynamicCategories[0].id}`);
-                if (element) element.scrollIntoView({ behavior: "smooth", block: "start" });
+                // Find first non-special category
+                const firstCat = dynamicCategories.find(c => c.name !== "Chef Special" && c.name !== "Bestseller") || dynamicCategories[0];
+                const element = document.getElementById(`category-${firstCat.id}`);
+                if (element) {
+                  element.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
               }
             }} />
 
