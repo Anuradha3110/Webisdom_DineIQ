@@ -27,7 +27,30 @@ export default function CategoryScroll({ categories: dynamicCategories, onSelect
   return (
     <section className="py-5 bg-background">
       <div className="px-4 mb-4 flex items-center justify-between">
-        <h2 className="text-lg font-bold text-foreground">What's on your mind?</h2>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-orange-100">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-orange-600"
+            >
+              <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2" />
+              <path d="M7 2v20" />
+              <path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7" />
+            </svg>
+          </div>
+          <div>
+            <h2 className="text-lg font-bold text-foreground">What's on your mind?</h2>
+            <p className="text-sm text-muted-foreground">Explore our diverse menu categories</p>
+          </div>
+        </div>
 
         <div className="hidden md:flex gap-2">
           <button
