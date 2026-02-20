@@ -613,13 +613,46 @@ class MenuAgent:
     # -------------------------------------------------------------------
     # 🧠 Smart Menu / Frontend Logic (Migrated from menu_agent.py)
     # -------------------------------------------------------------------
-    def _is_veg_item(self, item_name: str) -> bool:
-        """Detect if item is vegetarian based on name"""
+    def _is_veg_item(self, item_name: str, category: str = "", description: str = "") -> bool:
+        """
+        Detect if item is vegetarian with precedence: Category -> Name -> Description.
+        Returns False if any 'non-veg' hint is found in order.
+        """
+        non_veg_keywords = [
+            'chicken', 'mutton', 'fish', 'egg', 'meat', 'prawn', 'lamb', 
+            'beef', 'pork', 'ham', 'bacon', 'seafood', 'sea food', 'salmon', 
+            'tuna', 'lobster', 'crab', 'shrimp', 'squid', 'duck', 'steak', 
+            'salami', 'pepperoni', 'wings', 'calamari', 'calamares', 
+            'ostrich', 'turkey', 'prosciutto', 'anchovies', 'venison', 
+            'quail', 'scallops', 'mussels', 'octopus', 'steakhouse', 
+            'brisket', 'ribs', 'bolognese', 'carbonara', 'pancetta',
+            'sausage', 'chorizo', 'salamini', 'meatball', 'meat ball'
+        ]
+        
+        non_veg_categories = [
+            'STARTERS FROM THE SEA', 'MAINS FROM THE SEA', 'GRILLS'
+        ]
+
+        # 1. Check Category (Precedence 1)
+        cat_lower = str(category).upper()
+        if any(cv in cat_lower for cv in non_veg_categories):
+            return False
+            
+        # 2. Check Name (Precedence 2)
         name_lower = str(item_name).lower()
-        non_veg = ['chicken', 'mutton', 'fish', 'egg', 'meat', 'prawn', 'lamb']
-        if any(word in name_lower for word in non_veg): return False
-        if any(word in name_lower for word in self.veg_keywords): return True
-        return True # Default safe
+        if any(word in name_lower for word in non_veg_keywords):
+            return False
+            
+        # 3. Check Description (Precedence 3)
+        desc_lower = str(description).lower()
+        if any(word in desc_lower for word in non_veg_keywords):
+            return False
+
+        # If none of the non-veg hints match, check if it's explicitly veg
+        if any(word in name_lower for word in self.veg_keywords):
+            return True
+
+        return True # Default safe if no non-veg hint found
 
     def _get_image_for_item(self, category: str, item_name: str) -> str:
         """Get appropriate image based on category or item name"""
@@ -695,15 +728,17 @@ class MenuAgent:
                 if not description:
                     description = self._get_item_description(category, item_name)
                 
+                is_veg = self._is_veg_item(item_name, category, description)
+                
                 return {
                     'Item_ID': str(row.get('Item_ID', '')),
                     'Item_Name': item_name,
                     'Item_Description': description,
                     'Current_Price': float(row['Current_Price']) if row.get('Current_Price') and str(row['Current_Price']).lower() != 'nan' else 0.0,
                     'Image_URL': self._get_image_for_item(category, item_name),
-                    'Is_Veg': self._is_veg_item(item_name),
+                    'Is_Veg': is_veg,
                     'Item_Category': category,
-                    'Dietary_Type': 'Veg' if self._is_veg_item(item_name) else 'Non-Veg'
+                    'Dietary_Type': 'Veg' if is_veg else 'Non-Veg'
                 }
 
             # 1. YOUR FAVORITES

@@ -83,7 +83,8 @@ export default function HomeScreen() {
                 description: item.Item_Description || item.description || '',
                 price: parseFloat(String(item.Current_Price || item.price || 0).replace(/,/g, "")),
                 image: item.Image_URL || item.image || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c",
-                isVeg: Boolean(item.Is_Veg || item.isVeg),
+                isVeg: (item.Is_Veg === true || String(item.Is_Veg).toLowerCase() === 'true') ||
+                  (item.isVeg === true || String(item.isVeg).toLowerCase() === 'true'),
                 category: item.Item_Category || category || 'Other',
                 rating: 4.5,
                 ratingCount: 100,
@@ -171,12 +172,14 @@ export default function HomeScreen() {
   }, []);
 
   // Filter items for "All Dishes" section
+  const filteredMenuItems = isVegMode ? menuItems.filter(i => i.isVeg === true) : menuItems;
+
   const displayedItems = searchQuery
-    ? menuItems.filter(item =>
+    ? filteredMenuItems.filter(item =>
       item.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       item.category.toLowerCase().includes(searchQuery.toLowerCase())
     )
-    : menuItems;
+    : filteredMenuItems;
 
 
   // Generate smart combos from menu items
@@ -201,7 +204,7 @@ export default function HomeScreen() {
         description: `${riceItems[0].name} • ${gravyItems[0].name} • ${breadItems[0].name}`,
         price: Math.round(totalPrice * 0.8), // 20% off
         image: 'https://images.unsplash.com/photo-1585937421612-70a008356fbe',
-        isVeg: true,
+        isVeg: riceItems[0].isVeg === true && gravyItems[0].isVeg === true && breadItems[0].isVeg === true,
         category: 'Combos',
         rating: 4.6,
         ratingCount: 156
@@ -217,7 +220,7 @@ export default function HomeScreen() {
         description: `${gravyItems[1].name} • ${breadItems[1].name} • Raita`,
         price: Math.round(totalPrice * 0.85), // 15% off
         image: 'https://images.unsplash.com/photo-1546833999-b9f581a1996d',
-        isVeg: true,
+        isVeg: gravyItems[1].isVeg === true && breadItems[1].isVeg === true,
         category: 'Combos',
         rating: 4.4,
         ratingCount: 98
@@ -233,7 +236,7 @@ export default function HomeScreen() {
         description: `${starterItems[0].name} • ${riceItems[0].name} • ${gravyItems[0].name}`,
         price: Math.round(totalPrice * 0.75), // 25% off
         image: 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0',
-        isVeg: true,
+        isVeg: starterItems[0].isVeg === true && riceItems[0].isVeg === true && gravyItems[0].isVeg === true,
         category: 'Combos',
         rating: 4.7,
         ratingCount: 234
@@ -306,12 +309,12 @@ export default function HomeScreen() {
             </div>
 
             {/* 3. Smart Combos (AI Menu) - Kept separate as it's frontend generated and distinct style */}
-            {!isLoading && combos.length > 0 && (
+            {!isLoading && (isVegMode ? combos.filter(c => c.isVeg === true) : combos).length > 0 && (
               <div id="smart-combos" className="px-3 scroll-mt-24">
                 <MenuSection
                   title="🎁 Smart Combos"
                   subtitle="AI-curated combo deals - Save more!"
-                  items={combos}
+                  items={isVegMode ? combos.filter(c => c.isVeg === true) : combos}
                   type="combos"
                 />
               </div>
@@ -322,7 +325,10 @@ export default function HomeScreen() {
               <div className="bg-transparent py-2">
 
                 <CategoryScroll
-                  categories={dynamicCategories}
+                  categories={dynamicCategories.filter(category => {
+                    const categoryItems = menuItems.filter(item => item.category === category.name);
+                    return !isVegMode || categoryItems.some(item => item.isVeg === true);
+                  })}
                   onSelect={handleCategorySelect}
                   selectedCategory={selectedCategory || undefined}
                 />
@@ -352,12 +358,12 @@ export default function HomeScreen() {
         )}
 
         {/* Chef's Recommendations (Standalone) */}
-        {!isLoading && chefSpecials.length > 0 && !searchQuery && (
+        {!isLoading && (isVegMode ? chefSpecials.filter(c => c.isVeg === true) : chefSpecials).length > 0 && !searchQuery && (
           <div id="chef-recs" className="px-3 scroll-mt-24">
             <MenuSection
               title="⭐ Chef's Recommendations"
               subtitle="Premium dishes handpicked for you"
-              items={chefSpecials}
+              items={isVegMode ? chefSpecials.filter(c => c.isVeg === true) : chefSpecials}
               type="chef"
             />
           </div>
@@ -372,7 +378,7 @@ export default function HomeScreen() {
           const categoryItems = menuItems.filter(item => item.category === category.name);
 
           // Veg Mode Check: Ensure we don't render empty sections if all items are filtered out
-          const visibleItems = isVegMode ? categoryItems.filter(i => i.isVeg) : categoryItems;
+          const visibleItems = isVegMode ? categoryItems.filter(i => i.isVeg === true) : categoryItems;
 
           if (visibleItems.length === 0) return null;
 
@@ -386,7 +392,7 @@ export default function HomeScreen() {
               <MenuSection
                 title={category.name}
                 subtitle={category.tagline}
-                items={categoryItems}
+                items={visibleItems}
                 type={sectionType}
               />
             </div>
