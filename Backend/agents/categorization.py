@@ -125,11 +125,11 @@ def infer_aov(orders):
         return None
     
     # Fine the right aov range
-    if avg < 300:
+    if avg < 1000:
         return "Low Spender"
-    elif avg < 600:
+    elif avg < 3000:
         return "Mid Spender"
-    elif avg < 1000:
+    elif avg < 5000:
         return "High Spender"
     else:
         return "Premium Spender"
