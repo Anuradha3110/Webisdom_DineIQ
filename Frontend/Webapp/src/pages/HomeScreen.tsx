@@ -385,7 +385,7 @@ export default function HomeScreen() {
             <div key={category.id} id={`category-${category.id}`} className="px-3 scroll-mt-24">
               <MenuSection
                 title={category.name}
-                subtitle={`Best of ${category.name}`}
+                subtitle={category.tagline}
                 items={categoryItems}
                 type={sectionType}
               />

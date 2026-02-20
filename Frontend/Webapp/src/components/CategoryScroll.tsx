@@ -87,8 +87,8 @@ export default function CategoryScroll({ categories: dynamicCategories, onSelect
                 <h3 className="font-extrabold text-gray-800 text-[16px] leading-tight group-hover:text-orange-600 transition-colors">
                   {category.name}
                 </h3>
-                <p className="text-[10px] text-gray-400 font-medium mt-1">
-                  View Options
+                <p className="text-[10px] text-gray-400 font-medium mt-1 line-clamp-1">
+                  {category.tagline || 'View Options'}
                 </p>
               </div>
 

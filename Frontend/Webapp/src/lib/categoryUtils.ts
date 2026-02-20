@@ -35,6 +35,36 @@ export function sortCategoriesAlphabetically(categories: Category[]): Category[]
   return [...categories].sort((a, b) => a.name.localeCompare(b.name));
 }
 
+// Map of category names to Taglines
+const CATEGORY_TAGLINES: Record<string, string> = {
+  'FROM THE GARDEN': 'Fresh & Crisp Salads',
+  'SOUP': 'Warm & Comforting',
+  'STARTERS FROM THE SEA': 'Ocean Fresh Bites',
+  'STARTERS FROM THE LAND': 'Savoury Meat Treats',
+  'STEAMED BAO BUNS': 'Soft & Fluffy Delight',
+  'BURGERS & SANDWICHES': 'Hearty & Satisfying',
+  'PASTA': 'Italian Classics',
+  'MAINS FROM THE LAND': 'Hearty Meat Feasts',
+  'MAINS FROM THE SEA': 'Seafood Specialties',
+  'GRILLS': 'Smoky & Charred',
+  'SIDES': 'Perfect Companions',
+  "CHILDREN'S MENU": 'Little Bites for Little Ones',
+  'DESSERTS': 'Sweet Endings',
+};
+
+// Fallback tagline
+const FALLBACK_TAGLINE = 'Delicious Selection';
+
+/**
+ * Get the tagline for a category
+ * @param categoryName - The name of the category
+ * @returns The tagline or fallback if not found
+ */
+export function getCategoryTagline(categoryName: string): string {
+  // Upper case match
+  return CATEGORY_TAGLINES[categoryName.toUpperCase()] || FALLBACK_TAGLINE;
+}
+
 /**
  * Extract dynamic categories from menu sections
  * @param menuSections - Object with category names as keys and menu items as values
@@ -51,11 +81,12 @@ export function extractDynamicCategories(
   // Extract unique category names from menu sections keys
   const categoryNames = Object.keys(menuSections);
 
-  // Map to Category objects with images
+  // Map to Category objects with images and taglines
   const categories: Category[] = categoryNames.map((name, index) => ({
     id: name.toLowerCase().replace(/\s+/g, '-'),
     name,
     image: getCategoryImage(name),
+    tagline: getCategoryTagline(name),
   }));
 
   // Return categories directly (backend preserves sheet order)
