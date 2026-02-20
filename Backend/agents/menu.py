@@ -728,8 +728,9 @@ class MenuAgent:
                 print(f"Stats Error (Chef Special): {e}")
 
             # 4. CATEGORIES
+            # Preserve order from sheet: keys of active_df['Item_Category'] in order of appearance
             categories = active_df['Item_Category'].unique()
-            for category in sorted(categories):
+            for category in categories:
                 if not category: continue
                 cat_items = active_df[active_df['Item_Category'] == category]
                 if not cat_items.empty:

@@ -140,22 +140,18 @@ export default function HomeScreen() {
   /* --- Navigation & Filtering Logic --- */
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
+  const { isVegMode } = useUser();
 
   const handleCategorySelect = (category: string) => {
-    // Find first item matching the selected category
-    const firstItemOfCategory = menuItems.find(item =>
-      item.category.toLowerCase() === category.toLowerCase()
-    );
-
-    if (firstItemOfCategory) {
-      // Scroll to first item of that category
-      const elementId = `menu-item-${firstItemOfCategory.id}`;
-      setTimeout(() => {
-        const element = document.getElementById(elementId);
-        if (element) {
-          element.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-      }, 0);
+    setSelectedCategory(category);
+    // Find category object to get ID
+    const catObj = dynamicCategories.find(c => c.name === category);
+    if (catObj) {
+      const elementId = `category-${catObj.id}`;
+      const element = document.getElementById(elementId);
+      if (element) {
+        element.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     }
   };
 
@@ -255,12 +251,18 @@ export default function HomeScreen() {
         const element = document.getElementById("smart-combos");
         if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
       } else if (title.includes("chef") || subtitle.includes("chef") || title.includes("special")) {
-        const element = document.getElementById("chef-recs");
-        if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
+        // Logic to find Chef Special dynamic section
+        const chefCat = dynamicCategories.find(c => c.name === "Chef Special");
+        if (chefCat) {
+          const element = document.getElementById(`category-${chefCat.id}`);
+          if (element) element.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
       } else {
-        // Default fallback
-        const element = document.getElementById("all-dishes");
-        if (element) element.scrollIntoView({ behavior: "smooth", block: "start" });
+        // Default fallback to first category
+        if (dynamicCategories.length > 0) {
+          const element = document.getElementById(`category-${dynamicCategories[0].id}`);
+          if (element) element.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       }
     }, 100);
   };
@@ -278,8 +280,10 @@ export default function HomeScreen() {
           <>
             {/* 1. Hero Banner */}
             <HeroBanner onOrderNow={() => {
-              const element = document.getElementById("all-dishes");
-              if (element) element.scrollIntoView({ behavior: "smooth", block: "start" });
+              if (dynamicCategories.length > 0) {
+                const element = document.getElementById(`category-${dynamicCategories[0].id}`);
+                if (element) element.scrollIntoView({ behavior: "smooth", block: "start" });
+              }
             }} />
 
             {/* 2. Offers (Discount Cards) */}
@@ -287,7 +291,7 @@ export default function HomeScreen() {
               <OfferCarousel offers={offers} onBannerClick={handleBannerClick} />
             </div>
 
-            {/* 3. Smart Combos (AI Menu) */}
+            {/* 3. Smart Combos (AI Menu) - Kept separate as it's frontend generated and distinct style */}
             {!isLoading && combos.length > 0 && (
               <div id="smart-combos" className="px-3 scroll-mt-24">
                 <MenuSection
@@ -321,9 +325,19 @@ export default function HomeScreen() {
           </div>
         )}
 
+        {/* SEARCH RESULTS */}
+        {!isLoading && searchQuery && displayedItems.length > 0 && (
+          <div className="px-3 scroll-mt-24">
+            <MenuSection
+              title={`Search Results for "${searchQuery}"`}
+              subtitle={`${displayedItems.length} items found`}
+              items={displayedItems}
+              type="standard"
+            />
+          </div>
+        )}
 
-
-        {/* Chef's Recommendations */}
+        {/* Chef's Recommendations (Standalone) */}
         {!isLoading && chefSpecials.length > 0 && !searchQuery && (
           <div id="chef-recs" className="px-3 scroll-mt-24">
             <MenuSection
@@ -335,22 +349,38 @@ export default function HomeScreen() {
           </div>
         )}
 
-        {/* All Dishes */}
-        {!isLoading && displayedItems.length > 0 && (
-          <div id="all-dishes" className="px-3 scroll-mt-24">
-            <div className="flex justify-between items-end mb-2 px-1">
+        {/* MAIN MENU SECTIONS (Dynamic Categories - Browse Mode) */}
+        {!isLoading && !searchQuery && dynamicCategories.map((category) => {
+          // Skip standalone sections to avoid duplication
+          if (category.name === "Chef Special") return null;
+
+          // Filter items for this category
+          const categoryItems = menuItems.filter(item => item.category === category.name);
+
+          // Veg Mode Check: Ensure we don't render empty sections if all items are filtered out
+          const visibleItems = isVegMode ? categoryItems.filter(i => i.isVeg) : categoryItems;
+
+          if (visibleItems.length === 0) return null;
+
+          // Determine Section Type
+          let sectionType: "standard" | "chef" | "combos" = "standard";
+          if (category.name === "Bestseller") sectionType = "standard"; // Bestsellers usually list
+          if (category.name === "Your Favorites") sectionType = "standard";
+
+          return (
+            <div key={category.id} id={`category-${category.id}`} className="px-3 scroll-mt-24">
               <MenuSection
-                title={searchQuery ? `Search Results for "${searchQuery}"` : "🍽️ All Dishes"}
-                subtitle={searchQuery ? `${displayedItems.length} items found` : "Explore our complete menu"}
-                items={displayedItems}
-                type="standard"
+                title={category.name}
+                subtitle={`Best of ${category.name}`}
+                items={categoryItems}
+                type={sectionType}
               />
             </div>
-          </div>
-        )}
+          );
+        })}
 
         {/* Empty State */}
-        {!isLoading && displayedItems.length === 0 && (
+        {!isLoading && searchQuery && displayedItems.length === 0 && (
           <div className="p-12 text-center">
             <div className="text-6xl mb-4">🍽️</div>
             <p className="text-xl font-semibold text-gray-700">No items found</p>

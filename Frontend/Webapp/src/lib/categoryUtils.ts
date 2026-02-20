@@ -58,10 +58,8 @@ export function extractDynamicCategories(
     image: getCategoryImage(name),
   }));
 
-  // Sort alphabetically
-  const sortedCategories = sortCategoriesAlphabetically(categories);
+  // Return categories directly (backend preserves sheet order)
+  console.debug('Extracted categories:', categories.map(c => c.name));
 
-  console.debug('Extracted categories:', sortedCategories.map(c => c.name));
-
-  return sortedCategories;
+  return categories;
 }
