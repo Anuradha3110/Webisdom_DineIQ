@@ -93,27 +93,44 @@ export default function HomeScreen() {
               };
             };
 
-            // Process menu sections
+            // Process menu sections with deduplication
+            const itemMap = new Map<string, MenuItem>();
+
             Object.entries(sections).forEach(([sectionName, items]: [string, any]) => {
               if (Array.isArray(items)) {
                 items.forEach((item: any) => {
-                  const menuItem = mapToMenuItem(item, sectionName);
-                  allItems.push(menuItem);
+                  const itemID = String(item.Item_ID || item.id || '');
+                  if (!itemID) return;
 
-                  // Filter for specific sections
+                  const menuItem = mapToMenuItem(item, sectionName);
+
+                  // Collect for specific UI sections regardless of duplication in main list
                   if (sectionName === "Combos" || sectionName.includes("Family")) {
                     combosTemp.push(menuItem);
                   }
-                  if (sectionName === "Chef Special" || sectionName === "Bestseller") {
+                  if (sectionName === "Chef Special" || sectionName === "Bestseller" || sectionName === "Chef's Recommendations") {
                     chefTemp.push(menuItem);
+                  }
+
+                  // Deduplicate for the master menuItems list
+                  // We prefer the first category assignment unless it's a virtual one
+                  if (!itemMap.has(itemID)) {
+                    itemMap.set(itemID, menuItem);
+                  } else if (sectionName !== "Chef Special" && sectionName !== "Bestseller") {
+                    // Update category if the current section is a 'real' one
+                    const existing = itemMap.get(itemID)!;
+                    if (existing.category === "Chef Special" || existing.category === "Bestseller") {
+                      itemMap.set(itemID, { ...menuItem, category: sectionName });
+                    }
                   }
                 });
               }
             });
 
-            console.log(`✅ Loaded ${allItems.length} items`);
-            setFullMenu(allItems);
-            setMenuItems(allItems);
+            const uniqueAllItems = Array.from(itemMap.values());
+            console.log(`✅ Loaded ${uniqueAllItems.length} unique items`);
+            setFullMenu(uniqueAllItems);
+            setMenuItems(uniqueAllItems);
 
             // Extract dynamic categories from menu sections
             const extractedCategories = extractDynamicCategories(sections);
@@ -380,8 +397,11 @@ export default function HomeScreen() {
 
         {/* MAIN MENU SECTIONS (Dynamic Categories - Browse Mode) */}
         {!isLoading && !searchQuery && dynamicCategories.map((category) => {
-          // Skip standalone sections to avoid duplication
-          if (category.name === "Chef Special") return null;
+          // Skip standalone / virtual sections to avoid duplication in main menu flow
+          if (category.name === "Chef Special" ||
+            category.name === "Bestseller" ||
+            category.name === "Chef's Recommendations" ||
+            category.name === "Combos") return null;
 
           // Filter items for this category
           const categoryItems = menuItems.filter(item => item.category === category.name);
