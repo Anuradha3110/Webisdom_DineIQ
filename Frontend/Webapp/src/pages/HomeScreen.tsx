@@ -55,7 +55,7 @@ export default function HomeScreen() {
       navigate("/login");
     } else {
       const userEmail = user?.email || "guest@dineiq.com";
-      saveLog(userEmail, "PAGE_VIEW", "User landed on Home Screen");
+      // saveLog(userEmail, "PAGE_VIEW", "User landed on Home Screen"); // Removed as per request
 
       const loadData = async () => {
         setIsLoading(true);
@@ -146,6 +146,9 @@ export default function HomeScreen() {
   const handleCategorySelect = (category: string) => {
     setSelectedCategory(category);
 
+    // Log category selection
+    saveLog(user?.email || "Guest", "CATEGORY_CLICK", category);
+
     // Special Case: Chef Special -> Jump to standalone section
     if (category === "Chef Special") {
       const element = document.getElementById("chef-recs");
@@ -167,9 +170,11 @@ export default function HomeScreen() {
   };
 
   const handleSearch = useCallback((query: string) => {
-    console.log("🔍 Search Query:", query); // Debug
+    if (query.length >= 3) {
+      saveLog(user?.email || "Guest", "SEARCH_ITEM", query);
+    }
     setSearchQuery(query);
-  }, []);
+  }, [user?.email]);
 
   // Filter items for "All Dishes" section
   const filteredMenuItems = isVegMode ? menuItems.filter(i => i.isVeg === true) : menuItems;
@@ -251,6 +256,9 @@ export default function HomeScreen() {
 
 
   const handleBannerClick = (offer: any) => {
+    // Log banner click
+    saveLog(user?.email || "Guest", "CHEF_SPECIAL_CARD_CLICK", offer.title);
+
     // Clear search if any
     setSearchQuery("");
 
@@ -293,6 +301,7 @@ export default function HomeScreen() {
           <>
             {/* 1. Hero Banner */}
             <HeroBanner onOrderNow={() => {
+              saveLog(user?.email || "Guest", "VIEW_MENU_BANNER_CLICK", "User clicked Check Menu in Hero Banner");
               if (dynamicCategories.length > 0) {
                 // Find first non-special category
                 const firstCat = dynamicCategories.find(c => c.name !== "Chef Special" && c.name !== "Bestseller") || dynamicCategories[0];
