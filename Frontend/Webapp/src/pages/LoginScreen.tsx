@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { API_BASE_URL } from "@/config";
 import { Html5Qrcode } from "html5-qrcode";
 
-// ── Design tokens ──────────────────────────────────────────────────────────────
+// -- Design tokens --------------------------------------------------------------
 const Z = {
   red:      "#E23744",
   redLight: "#FFF0F1",
@@ -19,7 +19,7 @@ const Z = {
   green:    "#3D9B6E",
 };
 
-// ── Extract table number from any QR payload ───────────────────────────────────
+// -- Extract table number from any QR payload -----------------------------------
 // Confirmed QR format: "http://localhost:8000/?table=1"
 // Also handles: plain "4", "table=4", path "/table/4", etc.
 function extractTable(raw: string): number | null {
@@ -35,7 +35,7 @@ function extractTable(raw: string): number | null {
   return null;
 }
 
-// ── Countdown hook ─────────────────────────────────────────────────────────────
+// -- Countdown hook -------------------------------------------------------------
 function useCountdown() {
   const [count, setCount] = useState(0);
   const start = (n: number) => {
@@ -47,9 +47,9 @@ function useCountdown() {
   return [count, start] as const;
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
-// ── SCAN FRAME CORNERS ─────────────────────────────────────────────────────────
-// ══════════════════════════════════════════════════════════════════════════════
+// ------------------------------------------------------------------------------
+// -- SCAN FRAME CORNERS ---------------------------------------------------------
+// ------------------------------------------------------------------------------
 function ScanFrame({ success }: { success: boolean }) {
   const color = success ? Z.green : Z.red;
   const corner = (side: "Top" | "Bottom", cross: "Left" | "Right"): React.CSSProperties => ({
@@ -89,10 +89,10 @@ function ScanFrame({ success }: { success: boolean }) {
   );
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
-// ── QR STEP ───────────────────────────────────────────────────────────────────
+// ------------------------------------------------------------------------------
+// -- QR STEP -------------------------------------------------------------------
 // Camera is NOT auto-started — user taps the button first (fixes slow load).
-// ══════════════════════════════════════════════════════════════════════════════
+// ------------------------------------------------------------------------------
 function QRStep({ onTableConfirmed }: { onTableConfirmed: (n: number) => void }) {
   const [scanStatus, setScanStatus] = useState<"idle" | "ready" | "scanning" | "success" | "error">("idle");
   const [tableFound, setTableFound] = useState<number | null>(null);
@@ -168,7 +168,7 @@ function QRStep({ onTableConfirmed }: { onTableConfirmed: (n: number) => void })
         </p>
       </div>
 
-      {/* ── Camera viewport ── */}
+      {/* -- Camera viewport -- */}
       <div style={{
         position: "relative", width: 260, height: 260,
         borderRadius: 20, overflow: "hidden", background: "#111",
@@ -353,9 +353,9 @@ function QRStep({ onTableConfirmed }: { onTableConfirmed: (n: number) => void })
   );
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
-// ── SHARED SUB-COMPONENTS ─────────────────────────────────────────────────────
-// ══════════════════════════════════════════════════════════════════════════════
+// ------------------------------------------------------------------------------
+// -- SHARED SUB-COMPONENTS -----------------------------------------------------
+// ------------------------------------------------------------------------------
 
 function TabBar({ active, onChange }: { active: string; onChange: (t: string) => void }) {
   return (
@@ -643,9 +643,9 @@ function TableBadge({ tableNum, onRescan }: { tableNum: number; onRescan: () => 
   );
 }
 
-// ══════════════════════════════════════════════════════════════════════════════
-// ── MAIN COMPONENT ────────────────────────────────────────────────────────────
-// ══════════════════════════════════════════════════════════════════════════════
+// ------------------------------------------------------------------------------
+// -- MAIN COMPONENT ------------------------------------------------------------
+// ------------------------------------------------------------------------------
 export default function LoginScreen() {
   const navigate = useNavigate();
   const { login } = useUser();
@@ -680,7 +680,7 @@ export default function LoginScreen() {
     setPhase("auth");
   };
 
-  // ── Auth state ─────────────────────────────────────────────────────────────
+  // -- Auth state -------------------------------------------------------------
   const [tab,         setTab]         = useState<"login" | "register">("login");
   const [loginMethod, setLoginMethod] = useState<"phone" | "email">("phone");
   const [step,        setStep]        = useState<1 | 2>(1);
@@ -700,7 +700,7 @@ export default function LoginScreen() {
   const emailValid    = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const registerReady = name.trim().length >= 2 && emailValid && phoneValid;
 
-  // ── API handlers ───────────────────────────────────────────────────────────
+  // -- API handlers -----------------------------------------------------------
   const handleLogin = async () => {
     if (loginMethod === "email" && !emailValid) { toast.error("Please enter a valid email address"); return; }
     if (loginMethod === "phone" && !phoneValid) { toast.error("Please enter a valid 10-digit mobile number"); return; }
@@ -827,7 +827,7 @@ export default function LoginScreen() {
     exit:   { opacity: 0, x: -20 },
   };
 
-  // ── Render ─────────────────────────────────────────────────────────────────
+  // -- Render -----------------------------------------------------------------
   return (
     <div style={{
       minHeight: "100vh", width: "100%", background: Z.bg, display: "flex",
@@ -877,7 +877,7 @@ export default function LoginScreen() {
         <div style={{ padding: "0 20px 40px" }}>
           <AnimatePresence mode="wait">
 
-            {/* ══ PHASE 1: QR SCAN ══ */}
+            {/* -- PHASE 1: QR SCAN -- */}
             {phase === "scan" && (
               <motion.div key="phase-scan"
                 initial={{ opacity: 0, x: 0 }} animate={{ opacity: 1, x: 0 }}
@@ -886,7 +886,7 @@ export default function LoginScreen() {
               </motion.div>
             )}
 
-            {/* ══ PHASE 2: AUTH ══ */}
+            {/* -- PHASE 2: AUTH -- */}
             {phase === "auth" && (
               <motion.div key="phase-auth"
                 initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }}
