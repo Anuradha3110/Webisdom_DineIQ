@@ -13,9 +13,9 @@ import {
   ArrowRight
 } from "lucide-react";
 
-/* ─────────────────────────────────────────────────────────
+/* ---------------------------------------------------------
    DESIGN TOKENS (Matching Sana V2)
-───────────────────────────────────────────────────────── */
+--------------------------------------------------------- */
 const Z = {
   red:       "#E23744",
   redDark:   "#C0303C",
@@ -99,7 +99,7 @@ export default function CartBar() {
       `}</style>
 
       <div className="cart-bar-pill">
-        {/* ── Expanded Sheet ── */}
+        {/* -- Expanded Sheet -- */}
         {expanded && (
           <div className="cart-sheet bg-white">
             {/* Sheet Header */}
@@ -211,7 +211,7 @@ export default function CartBar() {
           </div>
         )}
 
-        {/* ── Collapsed Pill ── */}
+        {/* -- Collapsed Pill -- */}
         {!expanded && (
           <div 
             className="cart-collapsed flex items-center justify-between p-3.5 px-4.5 cursor-pointer"
