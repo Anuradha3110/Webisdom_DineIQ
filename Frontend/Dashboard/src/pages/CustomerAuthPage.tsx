@@ -79,6 +79,8 @@ export default function CustomerAuthPage() {
     { key: "Customer_ID", label: "ID" },
     { key: "Customer_Name", label: "Name" },
     { key: "Customer_Email", label: "Email" },
+    { key: "Customer_Phone", label: "Phone" },
+    { key: "Date_of_Birth", label: "DOB" },
     { key: "Creation_DateTime", label: "Created" },
     { key: "Last_Login_DateTime", label: "Last Login" },
     {

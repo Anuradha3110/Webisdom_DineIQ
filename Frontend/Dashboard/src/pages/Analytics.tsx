@@ -8,7 +8,7 @@ import {
 } from "recharts";
 import { Button } from "@/components/ui/button";
 import { RefreshCcw } from "lucide-react";
-import { parsePrice, parseFlexibleDate } from "@/utils/dataUtils";
+import { parsePrice, parseFlexibleDate, parseToDate, formatDateTime } from "@/utils/dataUtils";
 import { fetchDashboardList, fetchAnalyticsSummary } from "@/api";
 
 export default function Analytics() {
@@ -68,11 +68,14 @@ export default function Analytics() {
   const chatVolume = chats.length;
 
   // Charts sample data
-  const ordersByDate = orders.map(o => ({
-    date: parseFlexibleDate(o.Order_Created_DateTime).split(",")[0], // Get just the date part
-    orders: 1,
-    revenue: parsePrice(o.Order_Price),
-  })).reduce((acc: any[], cur) => {
+  const ordersByDate = orders.map(o => {
+    const d = parseToDate(o.Order_Created_DateTime);
+    return {
+      date: d ? formatDateTime(d).split(",")[0] : "Unknown",
+      orders: 1,
+      revenue: parsePrice(o.Order_Price),
+    };
+  }).reduce((acc: any[], cur) => {
     const existing = acc.find(a => a.date === cur.date);
     if (existing) {
       existing.orders += 1;

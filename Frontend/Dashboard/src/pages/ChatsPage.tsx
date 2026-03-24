@@ -4,7 +4,7 @@ import { KPICard } from "@/components/KPICard";
 import { MessageCircle, Users, Calendar, RefreshCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { fetchDashboardList } from "@/api";
-import { parseFlexibleDate } from "@/utils/dataUtils";
+import { parseFlexibleDate, parseToDate } from "@/utils/dataUtils";
 
 type Chat = {
   Chat_ID: string;
@@ -27,6 +27,7 @@ export default function ChatsPage() {
       const rows = await fetchDashboardList("chats");
       const normalizedRows: Chat[] = rows.map((r: any) => ({
         ...r,
+        _chatDateRaw: r.Chat_Date_Time,
         Chat_Date_Time: parseFlexibleDate(r.Chat_Date_Time),
       }));
       setData(normalizedRows);
@@ -41,7 +42,9 @@ export default function ChatsPage() {
   const totalChats = data.length;
   const uniqueCustomers = new Set(data.map(c => c.Customer_ID)).size;
   const todayChats = data.filter(c => {
-    const chatDate = new Date(c.Chat_Date_Time);
+    const raw = (c as any)._chatDateRaw;
+    const chatDate = parseToDate(raw);
+    if (!chatDate) return false;
     const today = new Date();
     return (
       chatDate.getDate() === today.getDate() &&

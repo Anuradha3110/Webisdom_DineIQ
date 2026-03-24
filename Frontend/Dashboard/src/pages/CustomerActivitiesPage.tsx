@@ -42,12 +42,12 @@ export default function CustomerActivitiesPage() {
     const uniqueCustomers = new Set(data.map(d => d.Customer_Email)).size;
 
     const columns = [
-        { key: "Customer_ID", label: "ID" },
-    { key: "Action_DateTime", label: "Date/Time" },
-        { key: "Customer_Email", label: "Email" },
-        { key: "Activities", label: "Activity Log" },
-        { key: "Timestamp", label: "Logged At" },
-        { key: "Insights", label: "AI Insights" },
+    { key: "Customer_ID", label: "ID" },
+    { key: "Customer_Name", label: "Name" },
+    { key: "Customer_Email", label: "Email" },
+    { key: "Timestamp", label: "Logged At" },
+    { key: "Activities", label: "Activity Log" },
+    { key: "Insights", label: "AI Insights" },
     ];
 
     return (
