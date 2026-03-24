@@ -28,8 +28,8 @@ def _get_next_sequential_id(table_name: str, id_column: str, prefix: str, paddin
 # Request Models
 # ---------------------------------------------------------
 class CartItem(BaseModel):
-    id: Optional[str] = None
-    Item_ID: Optional[str] = None
+    id: Optional[str] = None # Internal name
+    Item_ID: Optional[str] = None # Frontend name
     name: Optional[str] = None
     Item_Name: Optional[str] = None
     price: Optional[float] = 0.0
@@ -55,6 +55,10 @@ class OrderRequest(BaseModel):
 
 @order_router.post("/pricing-strategy")
 async def get_pricing_strategy(req: PricingRequest):
+    """
+    Calculates subtotal, discounts, and visual nudges.
+    Frontend calls this as 'pricing-strategy'.
+    """
     if not req.cart_items:
         return {"pricing": {"subtotal": 0, "final_total": 0}}
         
@@ -90,6 +94,11 @@ async def get_pricing_strategy(req: PricingRequest):
 
 @order_router.post("/place-order")
 async def place_order(req: OrderRequest):
+    """
+    Finalizes the order and saves to Google Sheets with correct schema.
+    Schema Orders: [Order_ID, Customer_ID, Customer_Name, Order_Price, Order_Created_DateTime, Order_Status]
+    Schema Order_Items: [Order_Item_ID, Order_ID, Item_ID, Item_Name, Item_Quantity, Item_Price]
+    """
     # 0. Generate Sequential Order ID
     order_id = _get_next_sequential_id("orders", "order_id", "Ord")
     timestamp = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
@@ -114,6 +123,8 @@ async def place_order(req: OrderRequest):
         # 2. Save to Order_Items Table
         for idx, item in enumerate(req.cart_items, 1):
             order_item_id = f"{order_id}_Item_{str(idx).zfill(4)}"
+            
+            # Use frontend names or fallbacks
             item_id = item.Item_ID or item.id or "Unknown"
             sqlite_db.insert("order_items", {
                 "order_item_id": order_item_id,
@@ -124,19 +135,20 @@ async def place_order(req: OrderRequest):
             })
         
         # ===================================================================
-        # TRIGGER CATEGORIZATION AGENT
+        # 🤖 TRIGGER CATEGORIZATION AGENT
         # Automatically categorize the customer after order placement
         # ===================================================================
         try:
             from agents.categorization import categorize_single_customer
+            
             print(f"\n🤖 Triggering categorization for customer: {customer_id}")
             categorization_success = categorize_single_customer(customer_id)
-
+            
             if categorization_success:
-                print(f"Categorization completed successfully for customer {customer_id}")
+                print(f"✅ Categorization completed successfully for customer {customer_id}")
             else:
-                print(f"Categorization failed for customer {customer_id}, but order was saved")
-
+                print(f"⚠️ Categorization failed for customer {customer_id}, but order was saved")
+                
         except Exception as e:
             # Fail-safe: Don't let categorization errors break order placement
             print(f"⚠️ Categorization error for customer {customer_id}: {e}")
@@ -150,6 +162,10 @@ async def place_order(req: OrderRequest):
 
 @order_router.get("/order-history/{email}")
 async def get_order_history(email: str):
+    """
+    Fetches order history for a specific customer.
+    Joins Orders and Order_Items.
+    """
     try:
         user_row = sqlite_db.fetch_one("SELECT customer_id FROM customers WHERE LOWER(email) = ?", (email.strip().lower(),))
         if not user_row:
@@ -203,8 +219,10 @@ async def call_waiter(req: dict):
     print(f">> Call Waiter from table {req.get('table_number')}")
     return {"status": "success", "message": "Waiter has been notified"}
 
+
 @order_router.get("/active-order/{table_number}")
 async def get_active_order(table_number: str):
+    """Fetches the most recent active order for a table."""
     try:
         latest = sqlite_db.fetch_one("SELECT * FROM orders WHERE table_number = ? ORDER BY created_at DESC LIMIT 1", (str(table_number),))
 

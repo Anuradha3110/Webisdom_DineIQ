@@ -8,7 +8,7 @@ import time
 import os
 
 # -------------------------------------------------------------------
-# SETUP KEYS and URLs
+# 🔧 SETUP KEYS and URLs
 # -------------------------------------------------------------------
 from dotenv import load_dotenv
 load_dotenv()
@@ -74,13 +74,16 @@ def signup(payload: dict):
 # -----------------------------
 @auth_router.post("/check-user")
 def check_user(payload: dict):
+
     method = payload.get("method")
     value = payload.get("value")
     table_number = payload.get("table_number")
 
     # ---------------- EMAIL LOGIN ----------------
     if method == "email":
+
         user = find_user_by_email(value)
+
         if not user:
             return {"status": "not_found"}
 
@@ -90,6 +93,7 @@ def check_user(payload: dict):
 
         otp = generate_otp()
         save_otp_for_email(value, otp)
+
         gmail_client = GmailClient()
         gmail_client.send_otp_email(value, otp)
 
@@ -104,11 +108,13 @@ def check_user(payload: dict):
 
     # ---------------- PHONE LOGIN ----------------
     elif method == "phone":
+
         user = find_user_by_phone(value)
+
         if not user:
             return {"status": "not_found"}
 
-        # Block login if user never verifie
+        # Block login if user never verified
         if not user.get("last_login"):
             return {
                 "status": "not_verified",
@@ -130,6 +136,7 @@ def check_user(payload: dict):
             "mobile": user.get("mobile"),
             "table_number": table_number or user.get("table_number"),
         }
+
     else:
         raise HTTPException(status_code=400, detail="Invalid login method")
 
