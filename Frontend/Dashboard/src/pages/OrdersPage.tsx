@@ -66,6 +66,7 @@ export default function OrdersPage() {
     { key: "Order_ID", label: "Order ID" },
     { key: "Customer_ID", label: "Customer ID" },
     { key: "Customer_Name", label: "Customer" },
+    { key: "Order_Price", label: "Price", render: (v: number) => `KSh ${v}` },
     { key: "Order_Created_DateTime", label: "Created" },
     {
       key: "Order_Status",
