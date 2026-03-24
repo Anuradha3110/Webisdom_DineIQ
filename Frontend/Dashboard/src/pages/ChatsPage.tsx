@@ -3,7 +3,8 @@ import { DataTable } from "@/components/DataTable";
 import { KPICard } from "@/components/KPICard";
 import { MessageCircle, Users, Calendar, RefreshCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { parseGVizJson } from "@/utils/parseGVizJson";
+import { fetchDashboardList } from "@/api";
+import { parseFlexibleDate } from "@/utils/dataUtils";
 
 type Chat = {
   Chat_ID: string;
@@ -23,16 +24,12 @@ export default function ChatsPage() {
   const fetchChats = async () => {
     setLoading(true);
     try {
-      const res = await fetch(
-        `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json&sheet=Chats&headers=1`
-      );
-      const text = await res.text();
-      const json = JSON.parse(text.substr(47).slice(0, -2));
-      const rows: Chat[] = parseGVizJson(json, "Chats").map((r: any) => ({
+      const rows = await fetchDashboardList("chats");
+      const normalizedRows: Chat[] = rows.map((r: any) => ({
         ...r,
-        Chat_Date_Time: r.Chat_Date_Time ? new Date(r.Chat_Date_Time).toLocaleString() : "",
+        Chat_Date_Time: parseFlexibleDate(r.Chat_Date_Time),
       }));
-      setData(rows);
+      setData(normalizedRows);
     } catch (err) {
       console.error("Error fetching Chats:", err);
     }

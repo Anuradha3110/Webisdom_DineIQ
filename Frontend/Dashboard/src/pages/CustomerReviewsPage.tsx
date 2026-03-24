@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { MessageSquare, Star, Pencil, RefreshCcw, AlertCircle } from "lucide-react";
 import { fetchReviews, updateReview } from "@/api";
+import { parseFlexibleDate } from "@/utils/dataUtils";
 
 interface CustomerReview {
     Review_ID: string;
@@ -108,7 +109,7 @@ export default function CustomerReviewsPage() {
     const columns = [
         { key: "Review_ID", label: "ID" },
         { key: "Customer_Name", label: "Customer" },
-        { key: "Review_Date_Time", label: "Date" },
+        { key: "Review_Date_Time", label: "Date", render: (v: string) => parseFlexibleDate(v) },
         {
             key: "Overall_Experience", label: "Rating", render: (v: any) => (
                 <div className="flex items-center gap-1">
