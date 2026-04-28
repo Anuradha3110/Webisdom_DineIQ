@@ -28,7 +28,7 @@ test.describe('Dashboard Initial QC', () => {
 
     // 5. Wait for successful login to complete and dashboard to load
     // We can wait for the Analytics H1 or just the URL.
-    await page.waitForURL('http://localhost:8080/');
+    await page.waitForURL('**/');
     
     // Once dashboard loads, use SPA navigation via sidebar
     await page.waitForTimeout(2000); // Visual pause before clicking Menu
